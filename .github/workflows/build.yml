@@ -53,8 +53,23 @@ jobs:
       - name: Check Gradle version
         run: gradle --version
 
-      - name: Build mod
-        run: gradle -p "$PROJECT_ROOT" build --stacktrace
+      -       - name: Build mod with retries
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt of 3"
+
+            if gradle -p "$PROJECT_ROOT" build --stacktrace; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed. Waiting 60 seconds..."
+              sleep 60
+            fi
+          done
+
+          echo "Build failed after 3 attempts"
+          exit 1
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
