@@ -26,10 +26,15 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 9.2.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.14.3'
+          gradle-version: '9.2.1'
+
+      - name: Check Java and Gradle
+        run: |
+          java -version
+          gradle --version
 
       - name: Extract source archive
         shell: bash
@@ -62,26 +67,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           cd "$PROJECT_ROOT"
 
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew --no-daemon clean build
-          else
-            gradle --no-daemon clean build
-          fi
+          gradle --no-daemon clean build --stacktrace
 
-      - name: Check generated JAR
+      - name: Verify JAR
         shell: bash
         run: |
           set -euo pipefail
 
+          echo "Searching for generated JAR files..."
+
           find source -type f -path '*/build/libs/*.jar' -print
 
           if ! find source -type f -path '*/build/libs/*.jar' | grep -q .; then
-            echo "ERROR: No JAR file was generated"
+            echo "ERROR: JAR file was not generated"
             exit 1
           fi
+
+          echo "JAR successfully generated"
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
