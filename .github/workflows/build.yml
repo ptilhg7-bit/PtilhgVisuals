@@ -53,7 +53,7 @@ jobs:
       - name: Check Gradle version
         run: gradle --version
 
-              - name: Build mod with retries
+      - name: Build mod with retries
         run: |
           for attempt in 1 2 3; do
             echo "Build attempt $attempt of 3"
