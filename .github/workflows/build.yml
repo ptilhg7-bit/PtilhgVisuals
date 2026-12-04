@@ -20,11 +20,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Gradle
+                  - name: Install Gradle
         run: |
-          wget https://services.gradle.org/distributions/gradle-8.14-bin.zip -O /tmp/gradle.zip
+          wget https://services.gradle.org/distributions/gradle-9.2-bin.zip -O /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
-          echo "/tmp/gradle-8.14/bin" >> "$GITHUB_PATH"
+          echo "/tmp/gradle-9.2/bin" >> "$GITHUB_PATH"
 
       - name: Extract source archive
         run: |
