@@ -8,12 +8,16 @@ on:
       - main
       - master
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Fabric Mod
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java 21
@@ -22,54 +26,62 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Gradle 9.2.1
-        run: |
-          wget https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -O /tmp/gradle.zip
-          unzip -q /tmp/gradle.zip -d /tmp
-          echo "/tmp/gradle-9.2.1/bin" >> "$GITHUB_PATH"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
 
       - name: Extract source archive
+        shell: bash
         run: |
-          ZIP=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
+          set -euo pipefail
 
-          if [ -z "$ZIP" ]; then
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
             echo "ERROR: Source ZIP not found"
             exit 1
           fi
 
-          mkdir source
-          unzip -q "$ZIP" -d source
+          mkdir -p source
+          unzip -q "$ZIP_FILE" -d source
 
-          SETTINGS=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          SETTINGS_FILE=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
 
-          if [ -z "$SETTINGS" ]; then
-            echo "ERROR: settings.gradle not found"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: Gradle settings file not found"
             exit 1
           fi
 
-          ROOT=$(dirname "$SETTINGS")
-          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+          PROJECT_ROOT=$(dirname "$SETTINGS_FILE")
+          echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
 
-      - name: Check Gradle version
-        run: gradle --version
+          echo "Project found: $PROJECT_ROOT"
 
-      - name: Build mod with retries
+      - name: Build Fabric mod
+        shell: bash
         run: |
-          for attempt in 1 2 3; do
-            echo "Build attempt $attempt of 3"
+          set -euo pipefail
+          cd "$PROJECT_ROOT"
 
-            if gradle -p "$PROJECT_ROOT" build --stacktrace; then
-              exit 0
-            fi
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon clean build
+          else
+            gradle --no-daemon clean build
+          fi
 
-            if [ "$attempt" -lt 3 ]; then
-              echo "Build failed. Waiting 60 seconds..."
-              sleep 60
-            fi
-          done
+      - name: Check generated JAR
+        shell: bash
+        run: |
+          set -euo pipefail
 
-          echo "Build failed after 3 attempts"
-          exit 1
+          find source -type f -path '*/build/libs/*.jar' -print
+
+          if ! find source -type f -path '*/build/libs/*.jar' | grep -q .; then
+            echo "ERROR: No JAR file was generated"
+            exit 1
+          fi
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
@@ -77,3 +89,4 @@ jobs:
           name: PtilhgVisuls-JAR
           path: source/**/build/libs/*.jar
           if-no-files-found: error
+          retention-days: 14
