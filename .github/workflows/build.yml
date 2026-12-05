@@ -41,6 +41,31 @@ jobs:
           fi
           echo "dir=$(dirname "$SETTINGS")" >> "$GITHUB_OUTPUT"
 
+           - name: Fix Gradle repository mode
+        run: |
+          SETTINGS=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle not found"
+            exit 1
+          fi
+          python3 - "$SETTINGS" <<'PY'
+          import sys
+          from pathlib import Path
+
+          p = Path(sys.argv[1])
+          s = p.read_text()
+          s = s.replace(
+              "RepositoriesMode.PREFER_SETTINGS",
+              "RepositoriesMode.PREFER_PROJECT"
+          )
+          s = s.replace(
+              "RepositoriesMode.FAIL_ON_PROJECT_REPOS",
+              "RepositoriesMode.PREFER_PROJECT"
+          )
+          p.write_text(s)
+          print("Repository mode patched")
+          PY
+
       - name: Build Fabric mod
         working-directory: ${{ steps.project.outputs.dir }}
         run: gradle --no-daemon clean build --stacktrace
