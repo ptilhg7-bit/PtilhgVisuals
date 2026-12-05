@@ -41,7 +41,7 @@ jobs:
           fi
           echo "dir=$(dirname "$SETTINGS")" >> "$GITHUB_OUTPUT"
 
-           - name: Fix Gradle repository mode
+        - name: Fix Gradle repository mode
         run: |
           SETTINGS=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
           if [ -z "$SETTINGS" ]; then
